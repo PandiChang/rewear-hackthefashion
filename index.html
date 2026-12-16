@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rewear — wear what you already own</title>
+<link rel="stylesheet" href="styles.css"></head>
+<body>
+<header><h1>Rewear</h1><p>Wear what you already own. Restyle your capsule wardrobe, preview with AI try-on.</p>
+<p id="combo-line" class="muted"></p>
+<nav id="tabs" role="tablist"></nav></header>
+<main>
+<section id="screen-wardrobe" class="screen"><h2>Wardrobe</h2><div id="wardrobe" class="grid"></div></section>
+<section id="screen-builder" class="screen"><h2>Outfit Builder</h2>
+<label>Season <select id="season"><option>spring</option><option>summer</option><option selected>autumn</option><option>winter</option></select></label>
+<label>Occasion <select id="occasion"><option>casual</option><option selected>work</option><option>evening</option></select></label>
+<label>Temp °C <input id="temp" type="number" value="12" min="-10" max="40"></label>
+<button id="build">Build outfits</button><div id="outfits"></div></section>
+<section id="screen-tryon" class="screen"><h2>Try-On</h2>
+<p class="muted">Demo mode: colour-swatch placeholder preview — no photo is uploaded and zero credits are used. Live mode (not wired in this demo) would send your photo to the try-on service; uploads are kept at most 35 days.</p>
+<label><input type="checkbox" id="consent"> I confirm this is my own photo, I am an adult, and I consent to processing.</label>
+<p id="credit-line"></p>
+<button id="tryon" disabled>Preview hero piece (demo)</button>
+<div id="tryon-result" aria-live="polite"></div></section>
+<section id="screen-lookbook" class="screen"><h2>Lookbook</h2><div id="lookbook"></div></section>
+<section id="screen-insights" class="screen"><h2>Wardrobe Insights</h2><div id="insights"></div></section>
+</main>
+<footer class="muted">AI-generated try-on previews are labelled. Prices in USD. Cost-per-wear target $2.00 USD.</footer>
+<script type="module" src="app.js"></script>
+</body></html>
