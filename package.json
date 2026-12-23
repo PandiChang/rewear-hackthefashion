@@ -1,0 +1,13 @@
+{
+  "engines": {
+    "node": ">=18"
+  },
+  "name": "rewear-hackthefashion",
+  "private": true,
+  "scripts": {
+    "start": "node server/host.mjs",
+    "test": "node test/engine.test.mjs && node test/tryon-guard.test.mjs && node test/recheck30.mjs && node test/shrink-guard.test.mjs && node server/clothsy-live.test.mjs && node server/tryon-route.test.mjs && node server/host.test.mjs",
+    "rehearse": "node server/rehearse-local.mjs"
+  },
+  "type": "module"
+}

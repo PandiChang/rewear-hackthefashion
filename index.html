@@ -15,8 +15,13 @@
 <label>Temp °C <input id="temp" type="number" value="12" min="-10" max="40"></label>
 <button id="build">Build outfits</button><div id="outfits"></div></section>
 <section id="screen-tryon" class="screen"><h2>Try-On</h2>
-<p class="muted">Demo mode: colour-swatch placeholder preview — no photo is uploaded and zero credits are used. Live mode (not wired in this demo) would send your photo to the try-on service; uploads are kept at most 35 days.</p>
-<label><input type="checkbox" id="consent"> I confirm this is my own photo, I am an adult, and I consent to processing.</label>
+<p class="muted">Demo mode: colour-swatch preview — no photo is uploaded and zero credits are used. Live mode sends your photo via our server to the try-on service (uploads kept at most 35 days); if the live endpoint is not configured, the page says so and demo mode still works — it never fakes a live result.</p>
+<label>Your full-body photo (JPEG/PNG, max 4 MB) <input type="file" id="person-photo" accept="image/jpeg,image/png"></label>
+<label>Garment photo (JPEG/PNG, max 4 MB) <input type="file" id="garment-photo" accept="image/jpeg,image/png"></label>
+<label><input type="checkbox" id="live-mode"> Use live try-on (1 credit on success; failed try-ons are not charged)</label>
+<label>Live access code (from the demo instructions; not stored) <input type="password" id="access-code" autocomplete="off"></label>
+<label><input type="checkbox" id="adult"> I confirm the person in the photo is an adult.</label>
+<label><input type="checkbox" id="consent"> This is my own photo and I consent to processing it for the try-on preview.</label>
 <p id="credit-line"></p>
 <button id="tryon" disabled>Preview hero piece (demo)</button>
 <div id="tryon-result" aria-live="polite"></div></section>

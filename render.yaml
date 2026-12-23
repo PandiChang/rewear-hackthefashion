@@ -1,0 +1,21 @@
+# Free-tier deploy blueprint (not yet deployed). Render free web services
+# spin down when idle and their filesystem is ephemeral: self-stored
+# try-on results under RESULTS_DIR do not survive a restart, so the
+# demo must keep working mock-first and live results are same-session.
+# Secrets are entered in the Render dashboard only (sync: false);
+# never commit real values here.
+services:
+  - type: web
+    name: rewear-hackthefashion
+    runtime: node
+    plan: free
+    buildCommand: "true"
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: CLOTHSY_API_KEY
+        sync: false
+      - key: TRYON_ACCESS_CODE
+        sync: false
