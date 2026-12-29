@@ -27,7 +27,7 @@ environment below).
    outfit engine: slot rules (a dress stands alone, a top needs a bottom),
    colour harmony, idle-piece rescue, recent-repeat penalty, locked/excluded
    pieces, colour-diverse pruning so large wardrobes stay fast.
-3. **Try-On** — consent gate (own photo, adult, consent to processing; the
+3. **Try-On** — consent gate (rights + person's consent, adult; the
    button stays disabled until confirmed, and the handler re-checks).
    Demo mode is a labelled placeholder at zero credits; live mode would send
    the photo to the try-on service, with uploads kept at most 35 days.
@@ -104,9 +104,13 @@ node server/host.test.mjs          # static host / routing
 - `test/` — Node test scripts above.
 - `server/` — live-mode host, try-on route, and Clothsy adapter (local only,
   not deployed; see Server environment above).
+- `seed/` — 12 locally drawn SVG illustrations plus `CREDITS.md`
+  (provenance record only; not authorised seed photos, and not a licence).
 
 `render.yaml` is a free-tier deploy blueprint (not yet deployed): secrets
-stay in the host dashboard (`sync: false`), the free filesystem is
+stay in the host dashboard (`sync: false`), deploys are manual only
+(`autoDeploy: false`, so a push cannot clear in-memory credit caps,
+dedupe state, or self-stored results), the free filesystem is
 ephemeral so self-stored results are same-session only, and the demo
 stays mock-first. Wire format verified against the official Clothsy docs
 on 2026-12-24: `POST /images` multipart field `file`, then

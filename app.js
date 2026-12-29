@@ -38,7 +38,7 @@ function renderWardrobe(){
   $('combo-line').textContent = `${wardrobe.length} pieces → ${countCombinations(wardrobe)} outfits from what you already own.`;
   $('wardrobe').innerHTML = wardrobe.map(i => `<article class="card">
     ${SEED_IDS.has(i.id)
-      ? `<img class="seed-art" src="seed/${i.id}.svg" alt="${esc(i.name)} illustration (not a photo)">`
+      ? `<img class="seed-art" src="seed/${i.id}.svg" alt="${esc(i.name)} illustration (not a photo)"><div class="muted">Illustration — not a photo</div>`
       : `<div class="swatch" style="background:${safeColor(i.color)}"></div>`}<strong>${esc(i.name)}</strong>
     <div class="muted">${esc(i.slot)} · $${i.price.toFixed(2)} USD · worn ${i.wears}×</div>
     <div>Cost per wear $${costPerWear(i).toFixed(2)} USD</div>
@@ -146,7 +146,7 @@ $('tryon').onclick = async () => {
     } finally { updateGate(); }
     return;
   }
-  $('tryon-result').innerHTML = `<article class="card"><strong>AI-generated try-on (demo preview)</strong>
+  $('tryon-result').innerHTML = `<article class="card"><strong>Demo preview (placeholder — not AI-generated)</strong>
   <div class="swatch" style="background:${safeColor(byId(hero)?.color)}"></div>
   <p>Hero piece: ${esc(byId(hero)?.name || hero)}. Live mode renders this on your photo via Clothsy; demo uses no credits.</p></article>`;
 };

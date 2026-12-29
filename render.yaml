@@ -12,6 +12,9 @@ services:
     buildCommand: "true"
     startCommand: npm start
     healthCheckPath: /
+    # Manual deploys only: an auto-redeploy on push would clear the
+    # in-memory credit caps, dedupe set and self-stored results.
+    autoDeploy: false
     envVars:
       - key: NODE_VERSION
         value: "20"
