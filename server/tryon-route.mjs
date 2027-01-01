@@ -56,15 +56,20 @@ export async function handleTryOn({ method, fields = {}, files = {}, visitorId =
   // 5. Dedupe: same key retry returns the settled result, never re-charges.
   if (state.seen.has(key)) return state.seen.get(key);
   if (state.inFlight.has(key)) return reply(409, { code: 'TRYON_IN_FLIGHT', retryable: true });
-  // 6. Daily caps (visitor + global) before reserving budget.
-  const cap = state.cap.check(visitorId);
+  // 6. Daily caps (visitor + global) before reserving budget. Reserve the
+  // slot synchronously: check-now/record-after-await let parallel
+  // requests from one visitor all pass before any of them recorded.
+  const cap = state.cap.reserve(visitorId);
   if (!cap.ok) return reply(429, { code: 'DAILY_CAP', detail: cap.reason });
-  // 7. Budget: judgeReserve stays locked until judging phase.
+  // 7. Budget: judgeReserve stays locked until judging phase. A budget
+  // refusal must hand the cap slot back — it burned no credit.
   const plan = state.guard.plan(visitorId, key) // per-attempt key: cache must not block a new photo;
-  if (plan.action !== 'live')
+  if (plan.action !== 'live') {
+    state.cap.release(visitorId, cap.day);
     return reply(402, { code: plan.action === 'blocked-judge-reserve' ? 'JUDGE_RESERVE_LOCKED' : 'BUDGET_EXHAUSTED' });
+  }
   const reservation = state.guard.reserve(visitorId, key);
-  if (reservation.action !== 'live') return reply(402, { code: 'BUDGET_EXHAUSTED' });
+  if (reservation.action !== 'live') { state.cap.release(visitorId, cap.day); return reply(402, { code: 'BUDGET_EXHAUSTED' }); }
   state.inFlight.add(key);
   try {
     const out = await runLiveTryOn({
@@ -78,21 +83,32 @@ export async function handleTryOn({ method, fields = {}, files = {}, visitorId =
     });
     // 8. Self-store at once: upstream resultUrl dies in 24h. If the host
     //    has no store configured, say so in the body instead of faking it.
+    //    A store failure must NOT fail the request: the upstream try-on
+    //    already succeeded and burned its credit, so throwing here lost
+    //    the paid result, released the budget/cap accounting (spent
+    //    undercounted, budget cap bypassable while the store stays
+    //    down), and left no dedupe record, so a same-key retry re-ran
+    //    the whole upstream chain (probed 2026-12-31). Fall back to the
+    //    upstream URL labelled selfStored=false instead.
     let resultUrl = out.resultUrl, selfStored = false;
     if (typeof deps.storeResult === 'function') {
-      resultUrl = await deps.storeResult(out.resultUrl);
-      selfStored = typeof resultUrl === 'string' && resultUrl.length > 0;
-      if (!selfStored) resultUrl = out.resultUrl;
+      try {
+        const stored = await deps.storeResult(out.resultUrl);
+        if (typeof stored === 'string' && stored.length > 0) { resultUrl = stored; selfStored = true; }
+      } catch { /* keep upstream URL; spend/cap/dedupe below still record */ }
     }
     state.guard.record(visitorId, key, resultUrl, { selfStored });
-    state.cap.record(visitorId);
+    // Cap slot was counted at reserve() time (step 6); success keeps it.
     const settled = reply(200, { resultUrl, selfStored, label: out.label });
     state.seen.set(key, settled);
     return settled;
   } catch (e) {
     // Failure releases the reservation (guard.record is success-only;
-    // drop the in-flight reservation so budget is not leaked).
+    // drop the in-flight reservation so budget is not leaked) and the
+    // daily-cap slot (failed try-ons are not charged, so they must not
+    // eat the visitor's daily allowance either).
     state.guard.release(visitorId, key);
+    state.cap.release(visitorId, cap.day);
     if (e instanceof LiveTryOnError)
       return reply(e.status >= 400 && e.status < 600 ? e.status : 502,
         { code: e.code, ...(e.detail ? { detail: e.detail } : {}), retryable: !!e.retryable });

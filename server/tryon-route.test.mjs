@@ -93,6 +93,49 @@ ok('4 bad key x5 zero upstream', true);
     deps: { fetchFn: fakeUpstream({ n: 0 }), apiKey: 'k', sleep: async () => {} } });
   ok('no store configured is labelled', r2.status === 200 && r2.body.selfStored === false);
 }
+// 7c. Concurrency: cap 1/visitor, 5 parallel attempts (distinct keys,
+// upstream held open) -> exactly 1 reaches upstream, 4 get 429, 1 credit.
+// Regression for check-then-record-after-await cap bypass (2026-12-30).
+{
+  let release; const gate = new Promise(r => release = r); let entered = 0;
+  const slow = async url => { const json = b => ({ ok: true, status: 200, json: async () => b });
+    if (url.endsWith('/images')) { entered++; await gate; return json({ id: 'i' + entered }); }
+    if (url.endsWith('/tryons')) return json({ id: 't', status: 'pending' });
+    return json({ status: 'success', resultUrl: 'https://example.invalid/r.jpg' }); };
+  const state = new TryOnRouteState({ perVisitorPerDay: 1, globalPerDay: 12 });
+  const ps = [1, 2, 3, 4, 5].map(n => handleTryOn({ method: 'POST',
+    fields: fields({ idempotencyKey: 'rewear-attempt-000' + n }), files: files(),
+    visitorId: 'v1', state, deps: { fetchFn: slow, apiKey: 'k', sleep: async () => {} } }));
+  await new Promise(r => setTimeout(r, 50));
+  ok('7c only 1 parallel attempt reaches upstream', entered === 1);
+  release();
+  const rs = await Promise.all(ps);
+  ok('7c 1x200 + 4x429, spent=1 cap=1',
+    rs.filter(r => r.status === 200).length === 1 && rs.filter(r => r.status === 429).length === 4
+    && state.guard.spent === 1 && state.cap.global === 1);
+}
+// 7d. Budget refusal hands the cap slot back (no credit burned).
+{
+  const c = { n: 0 }, state = new TryOnRouteState({ budget: 100, judgeReserve: 40, spent: 60 });
+  const r = await handleTryOn({ method: 'POST', fields: fields(), files: files(), state, deps: deps(c) });
+  ok('7d budget-blocked attempt keeps cap slot', r.status === 402 && state.cap.global === 0 && c.n === 0);
+}
+// 7e. Self-store failure after upstream success: the credit is already
+// burned, so the paid result must survive (upstream URL, selfStored
+// false), spend/cap must record, and a same-key retry must dedupe
+// instead of re-running upstream. Regression for store-throw losing
+// the result + releasing accounting (2026-12-31).
+{
+  const c = { n: 0 }, state = new TryOnRouteState();
+  const badStore = deps(c, { storeResult: async () => { throw new Error('RESULT_DOWNLOAD_500'); } });
+  const r = await handleTryOn({ method: 'POST', fields: fields(), files: files(), visitorId: 'v1', state, deps: badStore });
+  ok('7e store failure keeps paid result', r.status === 200
+    && r.body.resultUrl === 'https://example.invalid/r.jpg' && r.body.selfStored === false);
+  ok('7e store failure still records spend+cap', state.guard.spent === 1 && state.cap.global === 1);
+  const before = c.n;
+  const r2 = await handleTryOn({ method: 'POST', fields: fields(), files: files(), visitorId: 'v1', state, deps: badStore });
+  ok('7e same-key retry deduped after store failure', r2.status === 200 && c.n === before && state.guard.spent === 1);
+}
 // 10. Static root must not expose server/test sources.
 ok('10 static guard', isPublicStaticPath('/index.html') && isPublicStaticPath('/app.js')
   && !isPublicStaticPath('/server/clothsy-live.mjs') && !isPublicStaticPath('/test/engine.test.mjs')

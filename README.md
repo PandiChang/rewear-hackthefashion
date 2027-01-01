@@ -117,9 +117,18 @@ on 2026-12-24: `POST /images` multipart field `file`, then
 `POST /tryons` with `personImageId` / `garmentImageId` / `title` /
 `consent: true` and a required `Idempotency-Key` (8–128 chars).
 
-Deadline (rules): 2026-12-31 23:45 UTC = 2027-01-01 07:45 CST; internal
-deadline 2026-12-30 19:59 CST. Note the Devpost event listing also shows
-2026-12-31 17:00 EST (= 2027-01-01 06:00 CST) and a $5,000 USD prize
-split, while the official rules list $5,000 / $3,000 / $2,000 USD and say
-the rules prevail on conflict — plan against the earlier time and the
-smaller pool until the organiser confirms.
+Static demo (mock-first, zero credits):
+https://pandichang.github.io/rewear-hackthefashion/ (GitHub Pages,
+read back HTTP 200 on 2026-12-29; re-verify before recording/submitting).
+The live try-on API is not deployed there — demo mode only.
+
+Deadline: extended to 2027-01-22 07:45 CST (organiser written
+confirmation pending). Prize pool still conflicts: the Devpost listing
+shows $5,000.00 USD while the official rules list
+$5,000.00 / $3,000.00 / $2,000.00 USD ($10,000.00 USD total) and say the
+rules prevail on conflict — plan against the smaller pool until the
+organiser confirms.
+
+## License
+
+MIT License — see [LICENSE](LICENSE).

@@ -89,4 +89,28 @@ await assert.rejects(runLiveTryOn({ fetchFn: failedMsg, apiKey: 'k', request: re
   e => e.code === 'TRYON_FAILED' && e.detail.includes('garment not visible')
     && !/[<>\u0000-\u001f]/.test(e.detail) && e.detail.length <= 200);
 ok('failed message detail sanitized', true);
+// Hung upstream must not hang forever: poll's 90s budget is only checked
+// between calls, so a never-resolving fetch (or res.json()) previously
+// held the route's in-flight key / cap slot / budget reservation forever
+// (probed 2026-12-31). Per-call deadline -> retryable NETWORK_ERROR.
+const hungFetch = () => new Promise(() => {});
+await assert.rejects(
+  runLiveTryOn({ fetchFn: hungFetch, apiKey: 'k', request: req(), idempotencyKey: 'rewear-test-hung1', sleep: async () => {}, callTimeoutMs: 20 }),
+  e => e.code === 'NETWORK_ERROR' && e.retryable === true);
+ok('hung fetch times out retryable', true);
+const hungJson = async () => ({ ok: true, status: 200, json: () => new Promise(() => {}) });
+await assert.rejects(
+  runLiveTryOn({ fetchFn: hungJson, apiKey: 'k', request: req(), idempotencyKey: 'rewear-test-hung2', sleep: async () => {}, callTimeoutMs: 20 }),
+  e => e.code === 'NETWORK_ERROR' && e.retryable === true);
+ok('hung json times out retryable', true);
+// The deadline also aborts the real socket, not just the awaiting caller.
+let sawSignal = false, aborted = false;
+const signalFetch = (url, opts = {}) => new Promise((_, reject) => {
+  sawSignal = !!opts.signal;
+  opts.signal?.addEventListener('abort', () => { aborted = true; reject(new Error('aborted')); });
+});
+await assert.rejects(
+  runLiveTryOn({ fetchFn: signalFetch, apiKey: 'k', request: req(), idempotencyKey: 'rewear-test-hung3', sleep: async () => {}, callTimeoutMs: 20 }),
+  e => e.code === 'NETWORK_ERROR');
+ok('timeout aborts upstream signal', sawSignal && aborted);
 console.log(passed + '/' + passed + ' clothsy-live tests passed');

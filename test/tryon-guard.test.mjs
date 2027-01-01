@@ -27,4 +27,15 @@ assert.ok(validateTryOnRequest({consent:true,adult:true,personImage:{type:'image
 assert.equal(new DailyCap(null).check('v',1e308).ok,true,'null opts + huge clock safe');
 assert.equal(validateTryOnRequest(null).ok,false,'null request safe');
 assert.equal(friendlyError('X',Symbol('s')).retryable,false,'Symbol status safe');
+// 2026-12-30 regression: reserve counts synchronously (parallel requests
+// cannot all pass), release returns the slot, stale-day release is a no-op.
+const rc = new DailyCap({ perVisitorPerDay: 1, globalPerDay: 2 });
+const r1 = rc.reserve('a', t);
+assert.equal(r1.ok, true); assert.equal(rc.reserve('a', t).reason, 'visitor-daily-cap', 'second parallel reserve blocked');
+rc.release('a', r1.day, t);
+assert.equal(rc.global, 0); assert.equal(rc.reserve('a', t).ok, true, 'released slot reusable');
+const r2 = rc.reserve('b', t); assert.equal(r2.ok, true);
+rc.release('b', r2.day, t + 86400e3); // released after midnight: new day untouched
+assert.equal(rc.global, 0, 'stale-day release does not go negative');
+assert.equal(rc.check('b', t + 86400e3).ok, true);
 console.log('OK tryon-guard');
